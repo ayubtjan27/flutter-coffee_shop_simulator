@@ -20,12 +20,45 @@ Unduh file APK Android terbaru melalui GitHub Releases:
 ### Prasyarat
 - Flutter SDK dan Android SDK terpasang
 - Emulator Android atau perangkat fisik Android dengan USB debugging aktif
-- (Opsional) Docker Desktop jika aplikasi terhubung ke PostgreSQL dan backend API lokal
 
-### Menjalankan Aplikasi
-Masuk ke direktori proyek:
+### Menjalankan Aplikasi & Build APK
 
+Masuk ke direktori proyek atau gunakan skrip otomatis:
+
+**Menggunakan Skrip PowerShell (`run-coffee-game.ps1`):**
 ```powershell
-cd C:\Data\Project\Game\mobile_apps\coffee_shop_simulator
-flutter pub get
-flutter run
+# Menjalankan emulator dan aplikasi Flutter (Debug)
+.\run-coffee-game.ps1
+
+# Menjalankan aplikasi sekaligus membuat file APK Release
+.\run-coffee-game.ps1 -BuildApk
+
+# Analisis, build APK, lalu commit dan push perubahan simulator yang relevan
+.\run-coffee-game.ps1 -Analyze -BuildApk -CommitAndPush
+```
+
+## Alur Gameplay
+
+1. Pelanggan menunggu di depan kasir. Tekan **Terima pesanan** untuk melihat
+   catatannya pada balon; sebelum itu, balon belum muncul.
+2. Pilih minuman dari menu kiri/kanan, lalu lengkapi Detail Kopi pada panel
+   kanan. Sesudah pembayaran, pilih buat kopi atau simpan tiket sambil menerima
+   pesanan berikutnya.
+3. Adegan memakai sudut pandang di belakang barista. Geser area tengah atau
+   gunakan tombol stasiun untuk berpindah manual antara espresso, sirup,
+   steamer, mixing, dan finishing.
+4. Pilih jenis sirup sebelum takaran pump dan jenis susu sebelum suhu. Ikuti
+   catatan pesanan untuk shot, biji kopi, gula, es, dan penyajian.
+5. Minuman siap ditampilkan pada meja pickup. Pelanggan berjalan mengambilnya
+   otomatis; tombol **Panggil** mempercepat kedatangan. Kesalahan dan waktu
+   layanan memengaruhi ulasan 1–3 bintang.
+6. Satu menit waktu nyata sama dengan satu jam waktu permainan. Kelola stok,
+   promo, skill, upgrade, dan etalase dari HUD.
+
+Karakter dan adegan saat ini digambar serta dianimasikan secara prosedural
+dengan Flame; aset video dan manusia fotorealistis belum tersedia di proyek.
+
+Build APK tersimpan di `releases\download\app-release.apk`. Opsi
+`-CommitAndPush` bersifat opt-in; skrip hanya men-stage file Coffee Shop
+Simulator yang telah ditentukan. Perubahan staged di luar scope tersebut
+membuat proses berhenti sebelum commit agar pekerjaan lain tidak ikut ter-push.

@@ -1,10 +1,23 @@
-﻿import 'package:flame/game.dart';
+import 'dart:async';
+
+import 'package:flame/game.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'game/coffee_shop_game.dart';
+import 'game/shop_simulation_controller.dart';
 import 'models/biodata_model.dart';
 import 'services/game_api_service.dart';
+import 'theme/game_theme.dart';
+import 'widgets/hud/game_hud_overlay.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   runApp(const CoffeeShopApp());
 }
 
@@ -16,10 +29,7 @@ class CoffeeShopApp extends StatelessWidget {
     return MaterialApp(
       title: 'Coffee Shop Simulator',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF6F4E37),
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: GameTheme.forest, useMaterial3: true),
       home: const BiodataHomeScreen(),
     );
   }
@@ -67,7 +77,9 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
               ),
               TextField(
                 controller: shopController,
-                decoration: const InputDecoration(labelText: 'Nama Coffee Shop'),
+                decoration: const InputDecoration(
+                  labelText: 'Nama Coffee Shop',
+                ),
               ),
               TextField(
                 controller: taglineController,
@@ -119,17 +131,19 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: GameTheme.espresso,
       appBar: AppBar(
+        backgroundColor: GameTheme.forest,
+        foregroundColor: Colors.white,
         title: const Text('Coffee Shop Simulator'),
         actions: [
-          IconButton(
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
+          IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateDialog,
+        backgroundColor: GameTheme.bronze,
+        foregroundColor: GameTheme.textDark,
         icon: const Icon(Icons.add),
         label: const Text('Profil Baru'),
       ),
@@ -137,13 +151,18 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
         future: _biodataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(color: GameTheme.bronze),
+            );
           }
           if (snapshot.hasError) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text('Gagal memuat data: ${snapshot.error}'),
+                child: Text(
+                  'Gagal memuat data: ${snapshot.error}',
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             );
           }
@@ -151,7 +170,10 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
           final items = snapshot.data ?? [];
           if (items.isEmpty) {
             return const Center(
-              child: Text('Belum ada biodata Coffee Shop. Tekan Profil Baru.'),
+              child: Text(
+                'Belum ada biodata Coffee Shop. Tekan Profil Baru.',
+                style: TextStyle(color: Colors.white),
+              ),
             );
           }
 
@@ -162,12 +184,23 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
             itemBuilder: (context, index) {
               final item = items[index];
               return Card(
+                color: GameTheme.paper,
                 child: ListTile(
-                  title: Text('${item.businessName} (${item.displayName})'),
+                  title: Text(
+                    '${item.businessName} (${item.displayName})',
+                    style: const TextStyle(
+                      color: GameTheme.textDark,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   subtitle: Text(
-                    'Lv.${item.level} - Saldo: Rp ${item.balance.toStringAsFixed(0)} - Terjual: ${item.cupsSold} gelas',
+                    'Lv.${item.level} - Saldo: ${GameTheme.formatRupiah(item.balance)} - Terjual: ${item.cupsSold} gelas',
+                    style: const TextStyle(color: GameTheme.textMuted),
                   ),
                   trailing: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: GameTheme.forest,
+                    ),
                     onPressed: () => _enterGame(item),
                     child: const Text('Main'),
                   ),
@@ -184,10 +217,7 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
 class CoffeeShopGameScreen extends StatefulWidget {
   final BiodataModel initialBiodata;
 
-  const CoffeeShopGameScreen({
-    super.key,
-    required this.initialBiodata,
-  });
+  const CoffeeShopGameScreen({super.key, required this.initialBiodata});
 
   @override
   State<CoffeeShopGameScreen> createState() => _CoffeeShopGameScreenState();
@@ -195,35 +225,53 @@ class CoffeeShopGameScreen extends StatefulWidget {
 
 class _CoffeeShopGameScreenState extends State<CoffeeShopGameScreen> {
   final GameApiService _apiService = GameApiService();
+  late final ShopSimulationController _simulation;
   late final CoffeeShopGame _game;
+  late BiodataModel _currentBiodata;
   String _syncStatus = 'Siap';
 
   @override
   void initState() {
     super.initState();
-    _game = CoffeeShopGame(
+    _currentBiodata = widget.initialBiodata;
+    _simulation = ShopSimulationController(
       biodata: widget.initialBiodata,
-      onProgressChanged: _syncToBackend,
+      onProgressChanged: (updated) => unawaited(_syncToBackend(updated)),
     );
+    _game = CoffeeShopGame(controller: _simulation);
+  }
+
+  @override
+  void dispose() {
+    _simulation.dispose();
+    super.dispose();
   }
 
   Future<void> _syncToBackend(BiodataModel updated) async {
-    setState(() => _syncStatus = 'Menyimpan...');
+    if (mounted) {
+      setState(() {
+        _currentBiodata = updated;
+        _syncStatus = 'Menyimpan...';
+      });
+    }
     try {
       await _apiService.updateBiodata(updated.id, {
         'exp': updated.exp,
         'player_exp': updated.exp,
         'cash': updated.cash,
         'balance': updated.balance,
+        'qris_balance': updated.qrisBalance,
+        'debit_balance': updated.debitBalance,
         'cups_sold': updated.cupsSold,
         'stamina': updated.stamina,
+        'is_open': updated.isOpen,
       });
       if (mounted) {
-        setState(() => _syncStatus = 'Tersimpan ke DB');
+        setState(() => _syncStatus = 'Tersimpan');
       }
-    } catch (e) {
+    } catch (error) {
       if (mounted) {
-        setState(() => _syncStatus = 'Gagal simpan');
+        setState(() => _syncStatus = 'Offline: $error');
       }
     }
   }
@@ -231,16 +279,20 @@ class _CoffeeShopGameScreenState extends State<CoffeeShopGameScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_game.biodata.businessName),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(child: Text(_syncStatus)),
+      body: Stack(
+        children: [
+          Positioned.fill(child: GameWidget(game: _game)),
+          Positioned.fill(
+            child: GameHudOverlay(
+              controller: _simulation,
+              biodata: _currentBiodata,
+              syncStatus: _syncStatus,
+              onToggleOpen: _simulation.toggleShopOpen,
+              onBackPressed: () => Navigator.of(context).pop(),
+            ),
           ),
         ],
       ),
-      body: GameWidget(game: _game),
     );
   }
 }

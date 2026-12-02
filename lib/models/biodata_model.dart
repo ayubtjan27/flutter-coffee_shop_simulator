@@ -1,4 +1,4 @@
-﻿class BiodataModel {
+class BiodataModel {
   final int id;
   final String playerCode;
   final String displayName;
@@ -18,6 +18,8 @@
   final int businessLevel;
   final int playerLevel;
   final double balance;
+  final double qrisBalance;
+  final double debitBalance;
   final int cupsSold;
   final int dayCount;
   final int stamina;
@@ -43,6 +45,8 @@
     required this.businessLevel,
     required this.playerLevel,
     required this.balance,
+    this.qrisBalance = 0,
+    this.debitBalance = 0,
     required this.cupsSold,
     required this.dayCount,
     required this.stamina,
@@ -74,10 +78,57 @@
       businessLevel: _toInt(json['business_level'], fallback: 1),
       playerLevel: _toInt(json['player_level'], fallback: 1),
       balance: _toDouble(json['balance']),
+      qrisBalance: _toDouble(json['qris_balance']),
+      debitBalance: _toDouble(json['debit_balance']),
       cupsSold: _toInt(json['cups_sold']),
       dayCount: _toInt(json['day_count'], fallback: 1),
       stamina: _toInt(json['stamina'], fallback: 100),
       maxStamina: _toInt(json['max_stamina'], fallback: 100),
+    );
+  }
+
+  BiodataModel copyWith({
+    int? level,
+    int? exp,
+    int? cash,
+    int? reputation,
+    bool? isOpen,
+    int? businessLevel,
+    int? playerLevel,
+    double? balance,
+    double? qrisBalance,
+    double? debitBalance,
+    int? cupsSold,
+    int? dayCount,
+    int? stamina,
+    int? maxStamina,
+  }) {
+    return BiodataModel(
+      id: id,
+      playerCode: playerCode,
+      displayName: displayName,
+      businessName: businessName,
+      categoryCode: categoryCode,
+      categoryName: categoryName,
+      bio: bio,
+      level: level ?? this.level,
+      exp: exp ?? this.exp,
+      cash: cash ?? this.cash,
+      reputation: reputation ?? this.reputation,
+      businessListingId: businessListingId,
+      tagline: tagline,
+      districtZone: districtZone,
+      seatingCapacity: seatingCapacity,
+      isOpen: isOpen ?? this.isOpen,
+      businessLevel: businessLevel ?? this.businessLevel,
+      playerLevel: playerLevel ?? this.playerLevel,
+      balance: balance ?? this.balance,
+      qrisBalance: qrisBalance ?? this.qrisBalance,
+      debitBalance: debitBalance ?? this.debitBalance,
+      cupsSold: cupsSold ?? this.cupsSold,
+      dayCount: dayCount ?? this.dayCount,
+      stamina: stamina ?? this.stamina,
+      maxStamina: maxStamina ?? this.maxStamina,
     );
   }
 

@@ -1,15 +1,12 @@
-﻿/* mobile_apps\coffee_shop_simulator\lib\config\api_config.dart */
-import 'dart:io';
-import 'package:flutter/foundation.dart';
+/* mobile_apps\coffee_shop_simulator\lib\config\api_config.dart */
 
 class ApiConfig {
+  static const String _defaultBaseUrl =
+      'https://backend-coffeeshopsimulator.vercel.app/api';
+
   static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:3100/api';
-    }
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:3100/api';
-    }
-    return 'http://localhost:3100/api';
+    const envUrl = String.fromEnvironment('API_BASE_URL');
+    final raw = envUrl.isNotEmpty ? envUrl : _defaultBaseUrl;
+    return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
   }
 }
