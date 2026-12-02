@@ -16,12 +16,7 @@ enum CustomerGender { woman, man }
 
 enum CustomerAgeGroup { child, teen, youngAdult, adult, elder }
 
-enum CoffeeBean(
-  this.label,
-  this.origin,
-  this.species,
-  this.priceExtra,
-) {
+enum CoffeeBean(this.label, this.origin, this.species, this.priceExtra) {
   arabicaGayo('Arabika Gayo', 'Aceh', 'Arabika', 8000),
   arabicaToraja('Arabika Toraja', 'Toraja', 'Arabika', 9000),
   arabicaKintamani('Arabika Kintamani', 'Bali', 'Arabika', 8500),
@@ -137,8 +132,7 @@ class DrinkCustomization {
       return false;
     }
     if (drink.usesMilk &&
-        (milk == null ||
-            (milk != MilkType.none && milkTemperatureC == null))) {
+        (milk == null || (milk != MilkType.none && milkTemperatureC == null))) {
       return false;
     }
     if (drink.usesIce && ice == null) return false;
@@ -151,8 +145,7 @@ class DrinkCustomization {
     total += beans?.priceExtra ?? 0;
     if (syrup != null && syrup != SyrupType.none) {
       total +=
-          syrup!.basePrice +
-          ((syrupPumps ?? 1) - 1).clamp(0, 4).toInt() * 1000;
+          syrup!.basePrice + ((syrupPumps ?? 1) - 1).clamp(0, 4).toInt() * 1000;
     }
     if (milk == MilkType.oat) total += 6000;
     if (ice == IceLevel.regular) total += 1000;
@@ -181,8 +174,8 @@ class DrinkCustomization {
         '${syrup?.label ?? 'sirup?'} ${syrup == SyrupType.none ? '' : '${syrupPumps ?? '?'} pump'}',
       if (drink.usesMilk)
         '${milk?.label ?? 'susu?'}${milk == MilkType.none ? '' : ' ${milkTemperatureC ?? '?'}°C'}',
-      if (drink.usesIce) ice?.label ?? 'es?',
       'gula ${sugarPumps ?? '?'} pump',
+      if (drink.usesIce) ice?.label ?? 'es?',
     ];
     return parts.where((part) => part.trim().isNotEmpty).join(' • ');
   }
@@ -270,8 +263,7 @@ class CoffeeOrder {
     if (drink.usesEspresso) RecipeStep.espresso,
     if (drink.usesSyrup && customization.syrup != SyrupType.none)
       RecipeStep.syrup,
-    if (drink.usesMilk && customization.milk != MilkType.none)
-      RecipeStep.steam,
+    if (drink.usesMilk && customization.milk != MilkType.none) RecipeStep.steam,
     if ((customization.sugarPumps ?? 0) > 0) RecipeStep.sugar,
     if (drink.usesIce && customization.ice != IceLevel.none) RecipeStep.ice,
     RecipeStep.mixing,

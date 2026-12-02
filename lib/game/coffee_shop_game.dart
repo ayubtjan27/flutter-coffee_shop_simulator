@@ -543,13 +543,7 @@ class CoffeeShopGame extends FlameGame {
       if (controller.phase == ShopPhase.takingOrder ||
           controller.phase == ShopPhase.details ||
           controller.phase == ShopPhase.payment) {
-        _drawSpeechBubble(
-          canvas,
-          customerCenter,
-          height,
-          order,
-          order.orderNote,
-        );
+        _drawSpeechBubble(canvas, customerCenter, height, order);
       }
     }
 
@@ -574,14 +568,14 @@ class CoffeeShopGame extends FlameGame {
     Offset person,
     double height,
     CoffeeOrder order,
-    String message,
   ) {
-    final bubbleWidth = size.x < 760 ? 195.0 : 260.0;
+    final bubbleWidth = size.x < 760 ? 205.0 : 275.0;
     final leftShift = size.x < 760 ? 90.0 : 100.0;
+    final bubbleHeight = 102.0;
     final bubble = Rect.fromCenter(
-      center: Offset(person.dx - leftShift, height * 0.25),
+      center: Offset(person.dx - leftShift, height * 0.37),
       width: bubbleWidth,
-      height: 68,
+      height: bubbleHeight,
     );
     final tail = Path()
       ..moveTo(bubble.right - 66, bubble.bottom - 1)
@@ -600,30 +594,88 @@ class CoffeeShopGame extends FlameGame {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
-    final title = TextPainter(
-      text: TextSpan(
-        text: '${order.customerName}: ',
-        style: const TextStyle(
-          color: Color(0xFF315B46),
-          fontSize: 12,
+    final fontSize = size.x < 760 ? 8.0 : 9.0;
+    final spans = <TextSpan>[
+      TextSpan(
+        text: '${order.customerName}: ${order.drink.name}',
+        style: TextStyle(
+          color: const Color(0xFF315B46),
+          fontSize: fontSize + 0.5,
           fontWeight: FontWeight.w900,
         ),
-        children: [
-          TextSpan(
-            text: message,
-            style: const TextStyle(
-              color: Color(0xFF3B3027),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
       ),
+    ];
+
+    void addDetail(String label, String value, Color color) {
+      spans.add(
+        TextSpan(
+          text: '\n$label: ',
+          style: TextStyle(
+            color: color,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      );
+      spans.add(
+        TextSpan(
+          text: value,
+          style: TextStyle(
+            color: const Color(0xFF3B3027),
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+
+    final customization = order.customization;
+    if (order.drink.usesEspresso) {
+      addDetail(
+        'ESPRESSO',
+        '${customization.shots ?? '?'} shot · ${customization.beans?.label ?? '?'}',
+        const Color(0xFF6D4C41),
+      );
+    }
+    if (order.drink.usesSyrup) {
+      addDetail(
+        'SIRUP',
+        '${customization.syrup?.label ?? '?'} · ${customization.syrupPumps ?? '?'} pump',
+        const Color(0xFFAD6500),
+      );
+    }
+    if (order.drink.usesMilk) {
+      addDetail(
+        'SUSU',
+        '${customization.milk?.label ?? '?'} · ${customization.milkTemperatureC ?? '-'}°C',
+        const Color(0xFF496A8A),
+      );
+    }
+    addDetail(
+      'GULA',
+      '${customization.sugarPumps ?? '?'} pump',
+      const Color(0xFF80552F),
+    );
+    if (order.drink.usesIce) {
+      addDetail(
+        'ES BATU',
+        customization.ice?.label ?? '?',
+        const Color(0xFF16739A),
+      );
+    }
+    addDetail(
+      'SAJI / BAYAR',
+      '${order.servingStyle.label} · ${order.paymentMethod.label}',
+      const Color(0xFF315B46),
+    );
+
+    final title = TextPainter(
+      text: TextSpan(children: spans),
       textDirection: TextDirection.ltr,
-      maxLines: 3,
+      maxLines: 8,
       ellipsis: '…',
-    )..layout(maxWidth: bubble.width - 22);
-    title.paint(canvas, Offset(bubble.left + 11, bubble.top + 10));
+    )..layout(maxWidth: bubble.width - 20);
+    title.paint(canvas, Offset(bubble.left + 10, bubble.top + 7));
   }
 
   void _drawPerson(

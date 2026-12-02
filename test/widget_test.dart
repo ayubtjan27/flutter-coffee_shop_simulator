@@ -1,5 +1,7 @@
 import 'package:coffee_shop_simulator/main.dart';
+import 'package:coffee_shop_simulator/game/shop_simulation_controller.dart';
 import 'package:coffee_shop_simulator/models/biodata_model.dart';
+import 'package:coffee_shop_simulator/widgets/hud/game_hud_overlay.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,5 +61,59 @@ void main() {
 
     expect(find.text('Detail Kopi'), findsOneWidget);
     expect(find.textContaining('CATATAN'), findsNothing);
+  });
+
+  testWidgets('mobile payment and floating utility controls stay accessible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(804, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final profile = _sampleBiodata();
+    final controller = ShopSimulationController(biodata: profile);
+    addTearDown(controller.dispose);
+    final order = controller.order!;
+    controller.acceptCustomer();
+    controller.selectMenuItem(order.drink);
+    controller.setCustomization(order.customization);
+    controller.setAddOn(order.requestedProduct);
+    expect(controller.printInvoice(), isTrue);
+    controller.selectPayment(order.paymentMethod);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameHudOverlay(
+            controller: controller,
+            biodata: profile,
+            syncStatus: '',
+            onToggleOpen: () {},
+            onBackPressed: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Konfirmasi'), findsOneWidget);
+    final layoutError = tester.takeException();
+    expect(layoutError, isNull);
+    await tester.tap(find.byTooltip('Sembunyikan menu'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Mart'), findsNothing);
+    expect(find.byTooltip('Tampilkan menu'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tampilkan menu'));
+    await tester.pump(const Duration(milliseconds: 200));
+    debugDumpRenderTree();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Mart'), findsOneWidget);
+
+    await tester.tap(find.text('Konfirmasi'));
+    await tester.pump();
+    expect(controller.phase, ShopPhase.paid);
+    expect(tester.takeException(), isNull);
   });
 }

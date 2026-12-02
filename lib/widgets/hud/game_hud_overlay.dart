@@ -33,6 +33,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
   Timer? _gameClock;
   bool _isPaused = false;
   bool _ticketPanelOpen = false;
+  bool _utilityBarExpanded = true;
   double _stationDragDistance = 0;
   SyrupType? _selectedSyrupForStep;
   MilkType? _selectedMilkForStep;
@@ -63,6 +64,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final panelWidth = ((width - 360) / 2).clamp(170.0, 260.0);
+          final compact = width < 900;
           final phase = controller.phase;
           return Stack(
             children: [
@@ -91,10 +93,10 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                   phase == ShopPhase.ready ||
                   phase == ShopPhase.review)
                 Positioned(
-                  top: 64,
+                  top: compact ? 56 : 64,
                   bottom: phase == ShopPhase.preparing ? 105 : 54,
                   right: 8,
-                  width: math.min(370, width * 0.39),
+                  width: math.min(380, width * 0.42),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: _phasePanel(context),
@@ -157,14 +159,14 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
 
   Widget _topBar() {
     final profile = controller.biodata;
-    final compact = MediaQuery.sizeOf(context).width < 760;
+    final compact = MediaQuery.sizeOf(context).width < 900;
     final stars = (profile.reputation / 20).round().clamp(0, 5);
     final energy = profile.maxStamina == 0
         ? 0
         : (profile.stamina * 100 / profile.maxStamina).round().clamp(0, 100);
     return Container(
-      height: 57,
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      height: compact ? 49 : 57,
+      padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 5),
       decoration: BoxDecoration(
         color: GameTheme.espresso.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(14),
@@ -192,9 +194,9 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                     children: [
                       Text(
                         controller.formattedTime,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 21,
+                          fontSize: compact ? 18 : 21,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -208,9 +210,9 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                   ),
                   Text(
                     'HARI ${profile.dayCount}  •  JAWA',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Color(0xFFE0D4C1),
-                      fontSize: 8,
+                      fontSize: compact ? 7 : 8,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -218,7 +220,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
               ),
             ),
           ),
-          SizedBox(width: compact ? 4 : 11),
+          SizedBox(width: compact ? 0 : 11),
           if (!compact) ...[
             _topIndicator(
               'REVIEW',
@@ -255,9 +257,9 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
               'PERINGKAT',
               Text(
                 '#${(250000 - profile.cupsSold * 120).clamp(1, 999999)}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: compact ? 10 : 12,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -271,9 +273,9 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
-                fontSize: 12,
+                fontSize: compact ? 10 : 12,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -298,7 +300,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
               ),
             ),
           ),
-          SizedBox(width: compact ? 4 : 5),
+          SizedBox(width: compact ? 2 : 5),
           _topIndicator(
             compact ? 'ANTRE' : 'LEVEL KEDAI',
             Text(
@@ -313,22 +315,48 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
             ),
           ),
           SizedBox(width: compact ? 5 : 9),
-          _balanceIndicator(
-            'CASH',
-            GameTheme.formatRupiah(profile.cash),
-            const Color(0xFF80D09A),
-          ),
-          const SizedBox(width: 8),
-          _balanceIndicator(
-            'QRIS',
-            GameTheme.formatRupiah(profile.qrisBalance),
-            const Color(0xFF90CAF9),
-          ),
+          if (compact)
+            Flexible(
+              child: _balanceIndicator(
+                'CASH',
+                GameTheme.formatRupiah(profile.cash),
+                const Color(0xFF80D09A),
+              ),
+            )
+          else
+            _balanceIndicator(
+              'CASH',
+              GameTheme.formatRupiah(profile.cash),
+              const Color(0xFF80D09A),
+            ),
+          SizedBox(width: compact ? 0 : 8),
+          if (compact)
+            Flexible(
+              child: _balanceIndicator(
+                'QRIS',
+                GameTheme.formatRupiah(profile.qrisBalance),
+                const Color(0xFF90CAF9),
+              ),
+            )
+          else
+            _balanceIndicator(
+              'QRIS',
+              GameTheme.formatRupiah(profile.qrisBalance),
+              const Color(0xFF90CAF9),
+            ),
           IconButton(
             tooltip: 'Menu dan pengaturan',
             onPressed: () => _showMenuDialog(context),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 25),
+            padding: compact ? EdgeInsets.zero : null,
+            constraints: compact
+                ? const BoxConstraints.tightFor(width: 32, height: 32)
+                : null,
+            icon: Icon(
+              Icons.menu_rounded,
+              color: Colors.white,
+              size: compact ? 21 : 25,
+            ),
           ),
         ],
       ),
@@ -358,17 +386,19 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
     children: [
       Text(
         value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: color,
-          fontSize: 12,
+          fontSize: MediaQuery.sizeOf(context).width < 900 ? 10 : 12,
           fontWeight: FontWeight.w900,
         ),
       ),
       Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white70,
-          fontSize: 8,
+          fontSize: MediaQuery.sizeOf(context).width < 900 ? 7 : 8,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -377,6 +407,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
 
   List<Widget> _menuPanels(double panelWidth) {
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final compact = screenWidth < 900;
     final splitAt = (Stage1Catalog.drinks.length / 2).ceil();
     return [
       Positioned(
@@ -412,7 +443,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                screenWidth < 700
+                compact
                     ? 'PILIH KOPI SESUAI CATATAN PELANGGAN'
                     : 'MENU KASIR  •  PILIH KOPI SESUAI CATATAN PELANGGAN',
                 textAlign: TextAlign.center,
@@ -597,6 +628,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
     String message,
     Widget? action,
   ) {
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return _panel(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -606,9 +638,9 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: GameTheme.textDark,
-              fontSize: 17,
+              fontSize: compact ? 14 : 17,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -627,22 +659,32 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
   Widget _detailCard() {
     final drink = controller.selectedDrink!;
     final draft = controller.selectedCustomization;
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return _panel(
       padding: EdgeInsets.zero,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(13, 7, 7, 4),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 9 : 13,
+              compact ? 4 : 7,
+              7,
+              compact ? 1 : 4,
+            ),
             child: Row(
               children: [
-                const Icon(Icons.tune_rounded, color: GameTheme.forest),
+                Icon(
+                  Icons.tune_rounded,
+                  color: GameTheme.forest,
+                  size: compact ? 19 : 24,
+                ),
                 const SizedBox(width: 7),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Detail Kopi',
                     style: TextStyle(
                       color: GameTheme.textDark,
-                      fontSize: 17,
+                      fontSize: compact ? 14 : 17,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -658,15 +700,20 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+              padding: EdgeInsets.fromLTRB(
+                compact ? 8 : 12,
+                4,
+                compact ? 8 : 12,
+                6,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     drink.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: GameTheme.forest,
-                      fontSize: 13,
+                      fontSize: compact ? 11 : 13,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -779,56 +826,59 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 7),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 8 : 12,
+              compact ? 4 : 6,
+              compact ? 8 : 12,
+              compact ? 4 : 7,
+            ),
             decoration: const BoxDecoration(
               color: GameTheme.cream,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
             ),
-            child: MediaQuery.sizeOf(context).width < 760
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
+            child: compact
+                ? Row(
                     children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
                               'TOTAL HARGA',
                               style: TextStyle(
                                 color: GameTheme.textMuted,
-                                fontSize: 8,
+                                fontSize: 7,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
-                          ),
-                          Text(
-                            GameTheme.formatRupiah(controller.estimatedTotal),
-                            style: const TextStyle(
-                              color: GameTheme.forest,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          TextButton(
-                            onPressed: controller.backToMenu,
-                            child: const Text('Kembali'),
-                          ),
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: draft.isCompleteFor(drink)
-                                  ? controller.printInvoice
-                                  : null,
-                              icon: const Icon(
-                                Icons.receipt_long_rounded,
-                                size: 16,
+                            Text(
+                              GameTheme.formatRupiah(controller.estimatedTotal),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: GameTheme.forest,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
                               ),
-                              label: const Text('Cetak invoice'),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton.icon(
+                        onPressed: draft.isCompleteFor(drink)
+                            ? controller.printInvoice
+                            : null,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.receipt_long_rounded, size: 14),
+                        label: const Text(
+                          'Cetak',
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
                     ],
                   )
@@ -907,83 +957,113 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
 
   Widget _paymentCard() {
     final order = controller.order!;
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return _panel(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.payments_rounded, color: GameTheme.forest, size: 27),
-          const Text(
-            'Pembayaran & invoice',
-            style: TextStyle(
-              color: GameTheme.textDark,
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            '${order.customerName} • ${controller.selectedDrink!.name}',
-            style: const TextStyle(color: GameTheme.textMuted, fontSize: 11),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Pelanggan memilih ${order.paymentMethod.label}. Pilih manual:',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: GameTheme.textMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            children: [
-              for (final method in PaymentMethod.values)
-                ChoiceChip(
-                  avatar: Icon(_paymentIcon(method), size: 16),
-                  label: Text(method.label),
-                  selected: controller.selectedPayment == method,
-                  onSelected: (_) => controller.selectPayment(method),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Invoice ${controller.invoiceId}  •  ${GameTheme.formatRupiah(controller.invoiceTotal)}',
-            style: const TextStyle(
+      padding: EdgeInsets.all(compact ? 8 : 12),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.payments_rounded,
               color: GameTheme.forest,
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
+              size: compact ? 22 : 27,
             ),
-          ),
-          const SizedBox(height: 5),
-          FilledButton.icon(
-            onPressed: controller.confirmPayment,
-            icon: const Icon(Icons.verified_rounded),
-            label: const Text('Konfirmasi pembayaran'),
-          ),
-        ],
+            Text(
+              'Pembayaran & invoice',
+              style: TextStyle(
+                color: GameTheme.textDark,
+                fontSize: compact ? 14 : 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              '${order.customerName} • ${controller.selectedDrink!.name}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: GameTheme.textMuted,
+                fontSize: compact ? 9 : 11,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Pelanggan memilih ${order.paymentMethod.label}. Pilih manual:',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: GameTheme.textMuted,
+                fontSize: compact ? 9 : 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: compact ? 3 : 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              children: [
+                for (final method in PaymentMethod.values)
+                  ChoiceChip(
+                    avatar: Icon(_paymentIcon(method), size: 15),
+                    label: Text(
+                      method.label,
+                      style: TextStyle(fontSize: compact ? 9 : 12),
+                    ),
+                    selected: controller.selectedPayment == method,
+                    onSelected: (_) => controller.selectPayment(method),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+              ],
+            ),
+            SizedBox(height: compact ? 3 : 6),
+            Text(
+              'Invoice ${controller.invoiceId}  •  ${GameTheme.formatRupiah(controller.invoiceTotal)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: GameTheme.forest,
+                fontSize: compact ? 11 : 14,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            SizedBox(height: compact ? 3 : 5),
+            FilledButton.icon(
+              onPressed: controller.confirmPayment,
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 10 : 16,
+                  vertical: compact ? 6 : 8,
+                ),
+              ),
+              icon: const Icon(Icons.verified_rounded, size: 17),
+              label: Text(
+                compact ? 'Konfirmasi' : 'Konfirmasi pembayaran',
+                style: TextStyle(fontSize: compact ? 11 : 14),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _paidCard() {
     final ticket = controller.activeTicket!;
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return _panel(
+      padding: EdgeInsets.all(compact ? 8 : 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.receipt_long_rounded,
             color: GameTheme.forest,
-            size: 29,
+            size: compact ? 22 : 29,
           ),
-          const Text(
+          Text(
             'Invoice tercetak',
             style: TextStyle(
               color: GameTheme.textDark,
-              fontSize: 17,
+              fontSize: compact ? 14 : 17,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -991,18 +1071,25 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
             '${ticket.order.customerName} • ${ticket.drink.name} • '
             '${GameTheme.formatRupiah(ticket.total)}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: GameTheme.textMuted, fontSize: 10),
+            style: TextStyle(
+              color: GameTheme.textMuted,
+              fontSize: compact ? 9 : 10,
+            ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 4 : 8),
           FilledButton.icon(
             onPressed: controller.startPreparing,
             icon: const Icon(Icons.coffee_maker_rounded),
-            label: const Text('Buat kopi sekarang'),
+            label: Text(compact ? 'Buat kopi' : 'Buat kopi sekarang'),
           ),
           TextButton.icon(
             onPressed: controller.acceptNextCustomer,
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Terima pesanan baru dulu'),
+            label: Text(
+              compact ? 'Antrean berikutnya' : 'Terima pesanan baru dulu',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
@@ -1145,57 +1232,8 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
             () => controller.performStep(step, shots: shots),
           ),
       ],
-      RecipeStep.syrup => [
-        if (_selectedSyrupForStep == null)
-          for (final syrup in SyrupType.values)
-            if (syrup != SyrupType.none)
-              _actionChip(
-                syrup.label,
-                () => setState(() => _selectedSyrupForStep = syrup),
-              )
-            else ...[
-              _actionChip(
-                'Ganti jenis sirup',
-                () => setState(() => _selectedSyrupForStep = null),
-                icon: Icons.arrow_back_rounded,
-              ),
-              for (final pumps in [1, 2, 3])
-                _actionChip('$pumps pump ${_selectedSyrupForStep!.label}', () {
-                  final succeeded = controller.performStep(
-                    step,
-                    syrup: _selectedSyrupForStep,
-                    syrupPumps: pumps,
-                  );
-                  if (succeeded) {
-                    setState(() => _selectedSyrupForStep = null);
-                  }
-                }),
-            ],
-      ],
-      RecipeStep.steam => [
-        if (_selectedMilkForStep == null)
-          for (final milk in [MilkType.dairy, MilkType.oat])
-            _actionChip(
-              milk.label,
-              () => setState(() => _selectedMilkForStep = milk),
-            )
-        else ...[
-          _actionChip(
-            'Ganti susu',
-            () => setState(() => _selectedMilkForStep = null),
-            icon: Icons.arrow_back_rounded,
-          ),
-          for (final temperature in [60, 65, 70])
-            _actionChip('${_selectedMilkForStep!.label} · $temperature°C', () {
-              final succeeded = controller.performStep(
-                step,
-                milk: _selectedMilkForStep,
-                milkTemperatureC: temperature,
-              );
-              if (succeeded) setState(() => _selectedMilkForStep = null);
-            }),
-        ],
-      ],
+      RecipeStep.syrup => _syrupStepActions(step),
+      RecipeStep.steam => _milkStepActions(step),
       RecipeStep.sugar => [
         for (final pumps in [0, 1, 2, 3])
           _actionChip(
@@ -1225,6 +1263,67 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       runSpacing: 3,
       children: options,
     );
+  }
+
+  List<Widget> _syrupStepActions(RecipeStep step) {
+    final selectedSyrup = _selectedSyrupForStep;
+    if (selectedSyrup == null) {
+      return [
+        for (final syrup in SyrupType.values)
+          if (syrup != SyrupType.none)
+            _actionChip(
+              syrup.label,
+              () => setState(() => _selectedSyrupForStep = syrup),
+            ),
+      ];
+    }
+
+    return [
+      _actionChip(
+        'Ganti jenis sirup',
+        () => setState(() => _selectedSyrupForStep = null),
+        icon: Icons.arrow_back_rounded,
+      ),
+      for (final pumps in [1, 2, 3])
+        _actionChip('$pumps pump ${selectedSyrup.label}', () {
+          final succeeded = controller.performStep(
+            step,
+            syrup: selectedSyrup,
+            syrupPumps: pumps,
+          );
+          if (succeeded) setState(() => _selectedSyrupForStep = null);
+        }),
+    ];
+  }
+
+  List<Widget> _milkStepActions(RecipeStep step) {
+    final selectedMilk = _selectedMilkForStep;
+    if (selectedMilk == null) {
+      return [
+        for (final milk in [MilkType.dairy, MilkType.oat])
+          _actionChip(
+            milk.label,
+            () => setState(() => _selectedMilkForStep = milk),
+          ),
+      ];
+    }
+
+    return [
+      _actionChip(
+        'Ganti susu',
+        () => setState(() => _selectedMilkForStep = null),
+        icon: Icons.arrow_back_rounded,
+      ),
+      for (final temperature in [60, 65, 70])
+        _actionChip('${selectedMilk.label} · $temperature°C', () {
+          final succeeded = controller.performStep(
+            step,
+            milk: selectedMilk,
+            milkTemperatureC: temperature,
+          );
+          if (succeeded) setState(() => _selectedMilkForStep = null);
+        }),
+    ];
   }
 
   Widget _pickupCard() {
@@ -1428,73 +1527,125 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
     ),
   );
 
-  Widget _bottomBar() => Container(
-    height: 51,
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-    decoration: BoxDecoration(
-      color: GameTheme.espresso.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(13),
-      border: Border.all(color: GameTheme.bronze.withValues(alpha: 0.8)),
-    ),
-    child: Row(
-      children: [
-        _utilityButton(
-          Icons.smartphone_rounded,
-          'HP',
-          () => _showPhoneDialog(context),
-        ),
-        const VerticalDivider(color: Colors.white24, width: 6),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: SingleChildScrollView(
-              reverse: true,
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _utilityButton(
-                    Icons.logout_rounded,
-                    'Keluar',
-                    widget.onBackPressed,
-                  ),
-                  _utilityButton(
-                    Icons.campaign_rounded,
-                    '${controller.promotionDaysRemaining} hari',
-                    () => _showPromotionDialog(context),
-                    badge: controller.promotionDaysRemaining.toString(),
-                  ),
-                  _utilityButton(
-                    Icons.inventory_2_rounded,
-                    'Stok',
-                    () => _showStockDialog(context),
-                  ),
-                  _utilityButton(
-                    Icons.storefront_rounded,
-                    'Mart',
-                    () => _showMartDialog(context),
-                  ),
-                  _utilityButton(
-                    Icons.upgrade_rounded,
-                    'Upgrade',
-                    () => _showUpgradeDialog(context),
-                  ),
-                  _utilityButton(
-                    Icons.school_rounded,
-                    'Skills',
-                    () => _showSkillsDialog(context),
-                  ),
-                  _utilityButton(
-                    Icons.menu_book_rounded,
-                    'Menu',
-                    () => _showMenuDialog(context),
-                  ),
-                ],
+  Widget _bottomBar() {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final expandedWidth = (screenWidth - 64).clamp(46.0, 560.0).toDouble();
+    return SizedBox(
+      height: 51,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: 49,
+            height: 49,
+            decoration: BoxDecoration(
+              color: GameTheme.espresso.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: GameTheme.bronze.withValues(alpha: 0.8),
               ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x55000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: _utilityButton(
+              Icons.smartphone_rounded,
+              'HP',
+              () => _showPhoneDialog(context),
             ),
           ),
-        ),
-      ],
-    ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            width: _utilityBarExpanded ? expandedWidth : 46,
+            height: 49,
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+            decoration: BoxDecoration(
+              color: GameTheme.espresso.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: GameTheme.bronze.withValues(alpha: 0.8),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x55000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: _utilityBarExpanded
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          reverse: true,
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _utilityButton(
+                                Icons.logout_rounded,
+                                'Keluar',
+                                widget.onBackPressed,
+                              ),
+                              _utilityButton(
+                                Icons.campaign_rounded,
+                                '${controller.promotionDaysRemaining} hari',
+                                () => _showPromotionDialog(context),
+                                badge: controller.promotionDaysRemaining
+                                    .toString(),
+                              ),
+                              _utilityButton(
+                                Icons.inventory_2_rounded,
+                                'Stok',
+                                () => _showStockDialog(context),
+                              ),
+                              _utilityButton(
+                                Icons.storefront_rounded,
+                                'Mart',
+                                () => _showMartDialog(context),
+                              ),
+                              _utilityButton(
+                                Icons.upgrade_rounded,
+                                'Upgrade',
+                                () => _showUpgradeDialog(context),
+                              ),
+                              _utilityButton(
+                                Icons.school_rounded,
+                                'Skills',
+                                () => _showSkillsDialog(context),
+                              ),
+                              _utilityButton(
+                                Icons.menu_book_rounded,
+                                'Menu',
+                                () => _showMenuDialog(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _utilityBarToggle(Icons.chevron_right_rounded, false),
+                    ],
+                  )
+                : _utilityBarToggle(Icons.chevron_left_rounded, true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _utilityBarToggle(IconData icon, bool expand) => IconButton(
+    tooltip: expand ? 'Tampilkan menu' : 'Sembunyikan menu',
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 40, height: 44),
+    onPressed: () => setState(() => _utilityBarExpanded = expand),
+    icon: Icon(icon, color: Colors.white, size: 23),
   );
 
   Widget _utilityButton(
@@ -1573,15 +1724,17 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
   );
 
   Widget _choiceGroup(String title, List<Widget> chips) => Padding(
-    padding: const EdgeInsets.only(top: 7),
+    padding: EdgeInsets.only(
+      top: MediaQuery.sizeOf(context).width < 900 ? 4 : 7,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             color: GameTheme.textDark,
-            fontSize: 10,
+            fontSize: MediaQuery.sizeOf(context).width < 900 ? 9 : 10,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -1593,7 +1746,12 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
 
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) =>
       ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 10)),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: MediaQuery.sizeOf(context).width < 900 ? 9 : 10,
+          ),
+        ),
         selected: selected,
         onSelected: (_) => onTap(),
         visualDensity: VisualDensity.compact,

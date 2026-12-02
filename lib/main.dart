@@ -135,6 +135,17 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
       appBar: AppBar(
         backgroundColor: GameTheme.forest,
         foregroundColor: Colors.white,
+        leadingWidth: 48,
+        leading: Padding(
+          padding: const EdgeInsets.all(6),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset(
+              'assets/images/logo_ayubtjan.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
         title: const Text('Coffee Shop Simulator'),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),

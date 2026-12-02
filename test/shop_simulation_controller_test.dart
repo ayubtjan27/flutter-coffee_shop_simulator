@@ -124,6 +124,62 @@ void main() {
     expect(controller.phase, ShopPhase.preparing);
   });
 
+  test('drink detail draft survives returning to the coffee menu', () {
+    final controller = ShopSimulationController(
+      biodata: _profile(),
+      random: Random(9),
+    );
+    addTearDown(controller.dispose);
+    final drink = controller.order!.drink;
+    const draft = DrinkCustomization(
+      shots: 2,
+      beans: CoffeeBean.arabicaGayo,
+      syrup: SyrupType.caramel,
+      syrupPumps: 2,
+      milk: MilkType.oat,
+      milkTemperatureC: 65,
+      ice: IceLevel.light,
+      sugarPumps: 3,
+    );
+
+    controller.acceptCustomer();
+    controller.selectMenuItem(drink);
+    controller.setCustomization(draft);
+    controller.backToMenu();
+    expect(controller.selectedDrink, same(drink));
+
+    controller.selectMenuItem(drink);
+    expect(controller.selectedCustomization.sugarPumps, 3);
+    expect(controller.selectedCustomization.syrupPumps, 2);
+    expect(controller.selectedCustomization.milkTemperatureC, 65);
+
+    controller.backToMenu();
+    final otherDrink = Stage1Catalog.drinks.firstWhere(
+      (item) => item.id != drink.id,
+    );
+    controller.selectMenuItem(otherDrink);
+    expect(controller.selectedCustomization.sugarPumps, isNull);
+    expect(controller.selectedCustomization.shots, isNull);
+  });
+
+  test('coffee order note lists sugar before ice', () {
+    final drink = Stage1Catalog.drinks.firstWhere(
+      (item) => item.usesIce && item.usesEspresso,
+    );
+    const customization = DrinkCustomization(
+      shots: 1,
+      beans: CoffeeBean.arabicaGayo,
+      syrup: SyrupType.none,
+      syrupPumps: 0,
+      milk: MilkType.none,
+      ice: IceLevel.light,
+      sugarPumps: 1,
+    );
+    final description = customization.describeFor(drink);
+
+    expect(description.indexOf('gula'), lessThan(description.indexOf('Es')));
+  });
+
   test('paid tickets can be deferred and resumed without losing the order', () {
     final controller = ShopSimulationController(biodata: _profile());
     addTearDown(controller.dispose);

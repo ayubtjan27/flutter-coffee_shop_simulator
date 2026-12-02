@@ -325,9 +325,11 @@ class ShopSimulationController extends ChangeNotifier {
 
   void selectMenuItem(DrinkMenuItem drink) {
     if (phase != ShopPhase.takingOrder) return;
+    if (selectedDrink?.id != drink.id) {
+      selectedCustomization = const DrinkCustomization();
+      selectedAddOn = null;
+    }
     selectedDrink = drink;
-    selectedCustomization = const DrinkCustomization();
-    selectedAddOn = null;
     phase = ShopPhase.details;
     activeStation = CoffeeStation.cashier;
     feedback = 'Lengkapi Detail Kopi mengikuti catatan pelanggan.';
@@ -349,9 +351,6 @@ class ShopSimulationController extends ChangeNotifier {
   void backToMenu() {
     if (phase != ShopPhase.details) return;
     phase = ShopPhase.takingOrder;
-    selectedDrink = null;
-    selectedCustomization = const DrinkCustomization();
-    selectedAddOn = null;
     notifyListeners();
   }
 
