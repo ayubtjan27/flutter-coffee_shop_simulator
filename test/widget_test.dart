@@ -107,7 +107,6 @@ void main() {
     expect(find.byTooltip('Tampilkan menu'), findsOneWidget);
     await tester.tap(find.byTooltip('Tampilkan menu'));
     await tester.pump(const Duration(milliseconds: 200));
-    debugDumpRenderTree();
     expect(tester.takeException(), isNull);
     expect(find.text('Mart'), findsOneWidget);
 

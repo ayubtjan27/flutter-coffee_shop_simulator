@@ -6,7 +6,7 @@ Aplikasi simulasi kedai kopi berbasis Flutter untuk Android (dan target lain yan
 
 Unduh file APK Android terbaru melalui GitHub Releases:
 
-- **[Download Coffee Shop Simulator APK (v1.0.0)](https://github.com/ayubtjan27/flutter-coffee_shop_simulator/releases/download/v1.0.0/app-release.apk)**
+- **[Download Coffee Shop Simulator APK (v1.0.0)](https://github.com/ayubtjan27/flutter-coffee_shop_simulator/releases/download/Coffee Shop Simulator.apk)**
 - Lihat semua versi rilis di [GitHub Releases](https://github.com/ayubtjan27/flutter-coffee_shop_simulator/releases).
 
 ### Cara Install di Android

@@ -1562,7 +1562,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            width: _utilityBarExpanded ? expandedWidth : 46,
+            width: _utilityBarExpanded ? expandedWidth : 48,
             height: 49,
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
             decoration: BoxDecoration(
