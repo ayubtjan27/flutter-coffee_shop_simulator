@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'game/coffee_shop_game.dart';
 import 'game/shop_simulation_controller.dart';
 import 'models/biodata_model.dart';
+import 'services/app_update_service.dart';
 import 'services/game_api_service.dart';
 import 'theme/game_theme.dart';
 import 'widgets/hud/game_hud_overlay.dart';
@@ -44,12 +47,198 @@ class BiodataHomeScreen extends StatefulWidget {
 
 class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
   final GameApiService _apiService = GameApiService();
+  final AppUpdateService _updateService = AppUpdateService();
   late Future<List<BiodataModel>> _biodataFuture;
+  bool _checkingForUpdate = false;
+  String? _updateStatus;
 
   @override
   void initState() {
     super.initState();
     _biodataFuture = _apiService.getBiodataList(category: 'coffee_shop');
+    if (kReleaseMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_checkForUpdate());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _updateService.close();
+    super.dispose();
+  }
+
+  Future<void> _checkForUpdate() async {
+    if (_checkingForUpdate || !mounted) return;
+    setState(() {
+      _checkingForUpdate = true;
+      _updateStatus = null;
+    });
+    try {
+      final update = await _updateService.checkForUpdate();
+      if (!mounted) return;
+      setState(() {
+        _checkingForUpdate = false;
+        _updateStatus = update == null
+            ? 'Tidak ada update baru yang tersedia.'
+            : 'Update tersedia: ${update.title}';
+      });
+      if (update != null) _showUpdatePrompt(update);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _checkingForUpdate = false;
+        _updateStatus = 'Pemeriksaan update gagal: $error';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tidak dapat memeriksa update: $error'),
+          action: SnackBarAction(
+            label: 'Coba lagi',
+            onPressed: () => unawaited(_checkForUpdate()),
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showUpdatePrompt(AvailableAppUpdate update) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        var downloading = false;
+        var progress = 0.0;
+        var message = '';
+        String? cachedApkPath;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => PopScope(
+            canPop: !downloading,
+            child: AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(Icons.system_update_alt_rounded),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(update.title)),
+                ],
+              ),
+              content: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 430,
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Update aplikasi tersedia '
+                        '(${(update.apkSize / (1024 * 1024)).toStringAsFixed(1)} MB).',
+                      ),
+                      if (update.releaseNotes.trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          update.releaseNotes,
+                          maxLines: 8,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      if (downloading) ...[
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(value: progress),
+                        const SizedBox(height: 4),
+                        Text('${(progress * 100).round()}%'),
+                      ],
+                      if (message.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          message,
+                          style: TextStyle(
+                            color: message.startsWith('Gagal')
+                                ? Theme.of(context).colorScheme.error
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: downloading
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('Nanti'),
+                ),
+                FilledButton.icon(
+                  onPressed: downloading
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            downloading = true;
+                            message = '';
+                          });
+                          try {
+                            if (cachedApkPath == null) {
+                              final apk = await _updateService.downloadUpdate(
+                                update,
+                                onProgress: (received, total) {
+                                  if (total <= 0) return;
+                                  setDialogState(
+                                    () => progress = (received / total)
+                                        .clamp(0.0, 1.0)
+                                        .toDouble(),
+                                  );
+                                },
+                              );
+                              cachedApkPath = apk.path;
+                            }
+                            final result = await _updateService
+                                .installDownloadedApk(File(cachedApkPath!));
+                            if (result == 'permission_required') {
+                              setDialogState(() {
+                                downloading = false;
+                                progress = 1;
+                                message =
+                                    'Izinkan pemasangan aplikasi dari sumber ini '
+                                    'di Pengaturan Android, kembali ke aplikasi, '
+                                    'lalu tekan Pasang lagi.';
+                              });
+                            } else if (result == 'installer_opened') {
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                            } else {
+                              throw StateError(
+                                'Status installer tidak dikenal: $result',
+                              );
+                            }
+                          } catch (error) {
+                            setDialogState(() {
+                              downloading = false;
+                              message =
+                                  'Gagal mengunduh atau membuka installer: $error';
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text(
+                    downloading
+                        ? 'Mengunduh...'
+                        : cachedApkPath == null
+                        ? 'Unduh & pasang'
+                        : 'Pasang lagi',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _reload() {
@@ -148,6 +337,19 @@ class _BiodataHomeScreenState extends State<BiodataHomeScreen> {
         ),
         title: const Text('Coffee Shop Simulator'),
         actions: [
+          IconButton(
+            tooltip: _updateStatus ?? 'Periksa update aplikasi',
+            onPressed: _checkingForUpdate
+                ? null
+                : () => unawaited(_checkForUpdate()),
+            icon: _checkingForUpdate
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.system_update_alt_rounded),
+          ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
