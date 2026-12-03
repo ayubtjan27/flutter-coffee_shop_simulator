@@ -502,6 +502,8 @@ class _CoffeeShopGameScreenState extends State<CoffeeShopGameScreen> {
               syncStatus: _syncStatus,
               onToggleOpen: _simulation.toggleShopOpen,
               onBackPressed: () => Navigator.of(context).pop(),
+              onMovementChanged: _game.setMovementInput,
+              onCameraLook: _game.lookCamera,
             ),
           ),
         ],

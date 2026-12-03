@@ -53,15 +53,16 @@ jangan mengunggah keystore atau password ke Git.
    ```
 
    Simpan dan backup file keystore serta password di tempat privat yang aman.
-2. Salin keystore ke
-   `mobile_apps\coffee_shop_simulator\android\app\upload-keystore.jks`.
-   File ini dan `android\key.properties` diabaikan Git.
+2. Simpan file sebagai `coffee-shop-release.jks` di root repository atau
+   `mobile_apps\coffee_shop_simulator\android\app\coffee-shop-release.jks`.
+   Runner menyalinnya ke lokasi Android yang diperlukan bila file hanya ada di
+   root. Keystore dan `android\key.properties` diabaikan Git.
 3. Buat `mobile_apps\coffee_shop_simulator\android\key.properties` secara lokal
    dengan format berikut. Isi password lokal secara privat; jangan masukkan
    password ke perintah yang tersimpan di shell history.
 
    ```properties
-   storeFile=app/upload-keystore.jks
+   storeFile=app/coffee-shop-release.jks
    keyAlias=coffee-shop
    keyPassword=ISI_PASSWORD_KEY
    storePassword=ISI_PASSWORD_KEYSTORE
@@ -69,8 +70,8 @@ jangan mengunggah keystore atau password ke Git.
 
 4. Di GitHub, buka **Settings → Secrets and variables → Actions** dan buat
    repository secrets berikut dengan nilai dari key yang sama:
-   `ANDROID_KEYSTORE_BASE64` (isi keystore yang di-Base64),
-   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, dan `ANDROID_STORE_PASSWORD`.
+   `RELEASE_KEYSTORE_BASE64` (isi keystore yang di-Base64),
+   `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, dan `RELEASE_STORE_PASSWORD`.
    Jangan mengirim nilai ini di chat atau menyimpan file hasil Base64 di repo.
 5. Setelah push, workflow **Android Release** menjalankan analisis, tes,
    menandatangani APK, lalu menerbitkannya. Bila secrets belum tersedia, workflow
@@ -84,7 +85,7 @@ Untuk menyalin teks Base64 ke clipboard Windows tanpa menulisnya ke file:
 ) | Set-Clipboard
 ```
 
-Paste langsung ke secret `ANDROID_KEYSTORE_BASE64` di GitHub Settings, lalu
+Paste langsung ke secret `RELEASE_KEYSTORE_BASE64` di GitHub Settings, lalu
 bersihkan clipboard setelah selesai.
 
 ## Build, jalankan, dan publish dari Windows
@@ -139,7 +140,14 @@ ulang skrip.
 - Aplikasi Peta menampilkan interior coffee shop dan ilustrasi lingkungan ruko
   depan/belakang dengan jalan setapak. Ruko tetangga dan quest masih **segera
   hadir**.
+- Saat membuat kopi dan berada di luar kedai, gunakan joystick kiri bawah untuk
+  menggerakkan avatar. Geser area scene untuk mengubah sudut kamera.
+- Side Job memiliki prototipe memancing berbasis getaran umpan, timing hook,
+  tegangan tali, arah tarikan, dan ikan dengan beberapa rarity. Menebang pohon
+  memberi buah yang bisa dimakan untuk energi atau dijual.
 
-Karakter dan lingkungan saat ini merupakan gambar prosedural Flutter/Flame.
-Model manusia fotorealistis/Unreal Engine, fishing, menebang pohon, side job,
-serta penyesuaian menyeluruh pada perangkat Realme 9 Pro+ belum tersedia.
+Karakter dan lingkungan saat ini merupakan gambar prosedural 2D Flutter/Flame,
+bukan manusia fotorealistis atau Unreal Engine. Fishing dan panen buah masih
+prototipe gameplay; inventory side job belum disimpan permanen. Penyesuaian
+menyeluruh dan verifikasi visual langsung pada perangkat Realme 9 Pro+ tetap
+memerlukan pengujian di perangkat fisik.

@@ -8,6 +8,7 @@ import '../../game/shop_simulation_controller.dart';
 import '../../models/biodata_model.dart';
 import '../../models/menu_item_model.dart';
 import '../../theme/game_theme.dart';
+import '../side_jobs/side_jobs_dialog.dart';
 
 class GameHudOverlay extends StatefulWidget {
   final ShopSimulationController controller;
@@ -15,6 +16,8 @@ class GameHudOverlay extends StatefulWidget {
   final String syncStatus;
   final VoidCallback onToggleOpen;
   final VoidCallback onBackPressed;
+  final ValueChanged<Offset>? onMovementChanged;
+  final ValueChanged<Offset>? onCameraLook;
 
   const GameHudOverlay({
     super.key,
@@ -23,6 +26,8 @@ class GameHudOverlay extends StatefulWidget {
     required this.syncStatus,
     required this.onToggleOpen,
     required this.onBackPressed,
+    this.onMovementChanged,
+    this.onCameraLook,
   });
 
   @override
@@ -34,7 +39,6 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
   bool _isPaused = false;
   bool _ticketPanelOpen = false;
   bool _utilityBarExpanded = true;
-  double _stationDragDistance = 0;
   SyrupType? _selectedSyrupForStep;
   MilkType? _selectedMilkForStep;
 
@@ -97,10 +101,17 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                   bottom: phase == ShopPhase.preparing ? 105 : 54,
                   right: 8,
                   width: math.min(380, width * 0.42),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _phasePanel(context),
-                  ),
+                  child: phase == ShopPhase.preparing
+                      ? SingleChildScrollView(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _phasePanel(context),
+                          ),
+                        )
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: _phasePanel(context),
+                        ),
                 ),
               if (phase == ShopPhase.preparing)
                 Positioned(
@@ -127,18 +138,43 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                   right: math.min(390, width * 0.41),
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
-                    onHorizontalDragUpdate: (details) {
-                      _stationDragDistance += details.delta.dx;
-                      if (_stationDragDistance.abs() >= 58) {
-                        controller.moveToAdjacentStation(
-                          _stationDragDistance < 0 ? 1 : -1,
-                        );
-                        _stationDragDistance = 0;
-                      }
-                    },
+                    onPanUpdate: (details) =>
+                        widget.onCameraLook?.call(details.delta),
                     child: const Center(
                       child: Text(
-                        'GESER UNTUK BERPINDAH STASIUN',
+                        'GESER UNTUK MENGATUR SUDUT KAMERA',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w800,
+                          shadows: [Shadow(blurRadius: 4, color: Colors.black)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (phase == ShopPhase.preparing ||
+                  controller.location == ShopLocation.street)
+                Positioned(
+                  left: phase == ShopPhase.preparing ? 60 : 12,
+                  bottom: phase == ShopPhase.preparing ? 106 : 60,
+                  child: _MovementJoystick(
+                    onChanged: widget.onMovementChanged ?? (_) {},
+                  ),
+                ),
+              if (controller.location == ShopLocation.street)
+                Positioned(
+                  top: 72,
+                  left: 72,
+                  right: 12,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onPanUpdate: (details) =>
+                        widget.onCameraLook?.call(details.delta),
+                    child: const Align(
+                      alignment: Alignment.topRight,
+                      child: Text(
+                        'GESER LAYAR UNTUK MENGATUR SUDUT KAMERA',
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 8,
@@ -1947,6 +1983,7 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       ('Stok', Icons.inventory_2_rounded),
       ('Skills', Icons.school_rounded),
       ('Peta', Icons.map_rounded),
+      ('Side Job', Icons.hiking_rounded),
       ('Misi', Icons.flag_rounded),
       ('Kalender', Icons.calendar_month_rounded),
       ('Laporan', Icons.bar_chart_rounded),
@@ -1955,116 +1992,125 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
-        child: Container(
-          width: 290,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF202923),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: GameTheme.bronze, width: 2),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.9,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 54,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.white38,
-                  borderRadius: BorderRadius.circular(5),
-                ),
+          child: SingleChildScrollView(
+            child: Container(
+              width: 290,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF202923),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: GameTheme.bronze, width: 2),
               ),
-              const SizedBox(height: 8),
-              Text(
-                controller.formattedTime,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 23,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const Text(
-                'APLIKASI KEDAI',
-                style: TextStyle(
-                  color: Color(0xFFE0D4C1),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 8,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final app in apps)
-                    InkWell(
-                      onTap: () {
-                        Navigator.pop(dialogContext);
-                        switch (app.$1) {
-                          case 'Mart':
-                            _showMartDialog(context);
-                          case 'Stok':
-                            _showStockDialog(context);
-                          case 'Skills':
-                            _showSkillsDialog(context);
-                          case 'Peta':
-                            _showMapDialog(context);
-                          case 'Misi':
-                            _showUtilityDialog(
-                              context,
-                              'Quest & Mission',
-                              const Text(
-                                'Quest dan misi lingkungan akan segera hadir.',
-                                textAlign: TextAlign.center,
-                              ),
-                            );
-                          default:
-                            _showMenuDialog(context);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEAF1E8),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              app.$2,
-                              color: GameTheme.forest,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            app.$1,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Container(
+                    width: 54,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.white38,
+                      borderRadius: BorderRadius.circular(5),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    controller.formattedTime,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Text(
+                    'APLIKASI KEDAI',
+                    style: TextStyle(
+                      color: Color(0xFFE0D4C1),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 8,
+                    children: [
+                      for (final app in apps)
+                        InkWell(
+                          onTap: () {
+                            Navigator.pop(dialogContext);
+                            switch (app.$1) {
+                              case 'Mart':
+                                _showMartDialog(context);
+                              case 'Stok':
+                                _showStockDialog(context);
+                              case 'Skills':
+                                _showSkillsDialog(context);
+                              case 'Peta':
+                                _showMapDialog(context);
+                              case 'Side Job':
+                                SideJobsDialog.show(context, controller);
+                              case 'Misi':
+                                _showUtilityDialog(
+                                  context,
+                                  'Quest & Mission',
+                                  const Text(
+                                    'Quest dan misi lingkungan akan segera hadir.',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                              default:
+                                _showMenuDialog(context);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEAF1E8),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  app.$2,
+                                  color: GameTheme.forest,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                app.$1,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  IconButton(
+                    tooltip: 'Tutup smartphone',
+                    onPressed: () => Navigator.pop(dialogContext),
+                    icon: const Icon(
+                      Icons.radio_button_unchecked_rounded,
+                      color: Colors.white70,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 7),
-              IconButton(
-                tooltip: 'Tutup smartphone',
-                onPressed: () => Navigator.pop(dialogContext),
-                icon: const Icon(
-                  Icons.radio_button_unchecked_rounded,
-                  color: Colors.white70,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -2405,4 +2451,74 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       ),
     );
   }
+}
+
+class _MovementJoystick extends StatefulWidget {
+  final ValueChanged<Offset> onChanged;
+
+  const _MovementJoystick({required this.onChanged});
+
+  @override
+  State<_MovementJoystick> createState() => _MovementJoystickState();
+}
+
+class _MovementJoystickState extends State<_MovementJoystick> {
+  static const double _size = 86;
+  static const double _thumbRadius = 13;
+  static const double _travel = 25;
+  Offset _input = Offset.zero;
+
+  void _updateInput(Offset position) {
+    final delta = position - const Offset(_size / 2, _size / 2);
+    final length = math.sqrt(delta.dx * delta.dx + delta.dy * delta.dy);
+    final normalized = length <= _travel ? delta / _travel : delta / length;
+    setState(() => _input = normalized);
+    widget.onChanged(normalized);
+  }
+
+  void _stop() {
+    setState(() => _input = Offset.zero);
+    widget.onChanged(Offset.zero);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: const ValueKey('movement-joystick'),
+    onPanDown: (details) => _updateInput(details.localPosition),
+    onPanUpdate: (details) => _updateInput(details.localPosition),
+    onPanEnd: (_) => _stop(),
+    onPanCancel: _stop,
+    child: SizedBox(
+      width: _size,
+      height: _size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xB3222A26),
+          shape: BoxShape.circle,
+          border: Border.all(color: GameTheme.bronze, width: 2),
+          boxShadow: const [
+            BoxShadow(color: Color(0x55000000), blurRadius: 8, spreadRadius: 1),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Icon(Icons.gamepad_rounded, color: Colors.white24, size: 37),
+            Transform.translate(
+              offset: _input * _travel,
+              child: Container(
+                width: _thumbRadius * 2,
+                height: _thumbRadius * 2,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE6D6B8),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF344A3C), width: 2),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

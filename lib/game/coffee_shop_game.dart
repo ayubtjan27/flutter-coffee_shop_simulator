@@ -12,7 +12,16 @@ class CoffeeShopGame extends FlameGame {
   late final TextPaint _signPaint;
   late final TextPaint _stationPaint;
   double _cameraX = 0;
+  double _cameraYaw = 0;
+  double _cameraPitch = 0;
   double _baristaX = 0;
+  double _baristaDepth = 0;
+  double _streetPlayerX = 0;
+  double _streetPlayerY = 0.86;
+  Offset _movementInput = Offset.zero;
+  CoffeeStation? _observedStation;
+  CoffeeStation? _walkTarget;
+  ShopLocation? _observedLocation;
   double _animationTime = 0;
 
   CoffeeShopGame({required this.controller});
@@ -43,26 +52,101 @@ class CoffeeShopGame extends FlameGame {
     );
     _cameraX = _stationX(controller.activeStation);
     _baristaX = _cameraX;
+    _observedStation = controller.activeStation;
+    _observedLocation = controller.location;
+    _streetPlayerX = size.x / 2;
+  }
+
+  void setMovementInput(Offset input) {
+    _movementInput = Offset(
+      input.dx.clamp(-1.0, 1.0).toDouble(),
+      input.dy.clamp(-1.0, 1.0).toDouble(),
+    );
+  }
+
+  void lookCamera(Offset delta) {
+    _cameraYaw = (_cameraYaw + delta.dx * 0.0015).clamp(-0.12, 0.12);
+    _cameraPitch = (_cameraPitch + delta.dy * 0.16).clamp(-22.0, 22.0);
+  }
+
+  void resetCamera() {
+    _cameraYaw = 0;
+    _cameraPitch = 0;
   }
 
   @override
   void update(double dt) {
     super.update(dt);
     _animationTime += dt;
-    if (controller.location == ShopLocation.street) return;
-    final targetX = _stationX(controller.activeStation);
+    if (_observedLocation != controller.location) {
+      _observedLocation = controller.location;
+      if (controller.location == ShopLocation.street) {
+        _streetPlayerX = size.x / 2;
+        _streetPlayerY = 0.86;
+      } else {
+        _baristaX = _stationX(controller.activeStation);
+        _baristaDepth = 0;
+        _cameraX = _baristaX;
+      }
+    }
+
+    if (controller.location == ShopLocation.street) {
+      _streetPlayerX = (_streetPlayerX + _movementInput.dx * size.x * 0.62 * dt)
+          .clamp(28, size.x - 28)
+          .toDouble();
+      _streetPlayerY = (_streetPlayerY + _movementInput.dy * 0.32 * dt)
+          .clamp(0.75, 0.94)
+          .toDouble();
+      return;
+    }
+
+    if (controller.activeStation != _observedStation) {
+      _observedStation = controller.activeStation;
+      if (_movementInput == Offset.zero) {
+        _walkTarget = controller.activeStation;
+      }
+    }
+
+    if (_movementInput != Offset.zero) {
+      _walkTarget = null;
+      _baristaX = (_baristaX + _movementInput.dx * size.x * 0.72 * dt)
+          .clamp(size.x * 0.12, _worldWidth - size.x * 0.12)
+          .toDouble();
+      _baristaDepth = (_baristaDepth + _movementInput.dy * 0.42 * dt)
+          .clamp(-0.12, 0.12)
+          .toDouble();
+      final nearestStation = CoffeeStation.values.reduce(
+        (nearest, station) =>
+            (_stationX(station) - _baristaX).abs() <
+                (_stationX(nearest) - _baristaX).abs()
+            ? station
+            : nearest,
+      );
+      if (nearestStation != controller.activeStation) {
+        controller.selectStation(nearestStation);
+        _observedStation = nearestStation;
+      }
+    } else if (_walkTarget != null) {
+      final targetX = _stationX(_walkTarget!);
+      final walkBlend = (dt * 2.8).clamp(0.0, 1.0).toDouble();
+      _baristaX += (targetX - _baristaX) * walkBlend;
+      if ((targetX - _baristaX).abs() < 2) {
+        _baristaX = targetX;
+        _walkTarget = null;
+      }
+    }
+
     final focusX = controller.phase == ShopPhase.ready
         ? _stationX(CoffeeStation.cashier) +
               (_stationX(CoffeeStation.pickup) -
                       _stationX(CoffeeStation.cashier)) *
                   controller.pickupProgress
-        : targetX;
+        : _baristaX;
     final cameraTarget = focusX
         .clamp(size.x / 2, _worldWidth - size.x / 2)
         .toDouble();
     final blend = (dt * 2.4).clamp(0.0, 1.0).toDouble();
     _cameraX += (cameraTarget - _cameraX) * blend;
-    _baristaX += (targetX - _baristaX) * blend;
   }
 
   @override
@@ -76,14 +160,17 @@ class CoffeeShopGame extends FlameGame {
       Rect.fromLTWH(0, 0, size.x, height),
       Paint()..color = const Color(0xFFDFD6C5),
     );
+    canvas.save();
+    canvas.translate(size.x / 2, height / 2);
+    canvas.rotate(_cameraYaw);
+    canvas.translate(-size.x / 2, -height / 2 + _cameraPitch);
     if (controller.location == ShopLocation.street) {
       _drawStreet(canvas, size.x, height);
     } else {
-      canvas.save();
       canvas.translate(size.x / 2 - _cameraX, 0);
       _drawCafe(canvas, width, height);
-      canvas.restore();
     }
+    canvas.restore();
   }
 
   void _drawStreet(Canvas canvas, double width, double height) {
@@ -237,7 +324,7 @@ class CoffeeShopGame extends FlameGame {
 
     _drawPerson(
       canvas,
-      Offset(width * 0.5, height * 0.89),
+      Offset(_streetPlayerX, height * _streetPlayerY),
       const Color(0xFFD6A47A),
       const Color(0xFF352920),
       const Color(0xFF243E31),
@@ -623,7 +710,7 @@ class CoffeeShopGame extends FlameGame {
   void _drawBarista(Canvas canvas, double height) {
     final scale = (height / 360).clamp(0.8, 1.35);
     final bob = math.sin(_animationTime * 2.3) * 1.5 * scale;
-    final center = Offset(_baristaX, height * 0.9 + bob);
+    final center = Offset(_baristaX, height * (0.9 + _baristaDepth) + bob);
     canvas.drawOval(
       Rect.fromCenter(
         center: center.translate(0, 36 * scale),

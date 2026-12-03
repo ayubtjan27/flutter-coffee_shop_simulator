@@ -164,6 +164,7 @@ class ShopSimulationController extends ChangeNotifier {
     StockItem.takeawayCups: 24,
   };
   final Map<String, int> productInventory = {};
+  final Map<String, int> sideJobInventory = {};
   final List<CoffeeOrder> waitingCustomers = [];
   final List<PaidCoffeeTicket> paidTickets = [];
 
@@ -568,6 +569,69 @@ class ShopSimulationController extends ChangeNotifier {
         ? 'Anda berada di jalan depan deretan ruko.'
         : 'Kembali ke dalam coffee shop.';
     notifyListeners();
+  }
+
+  bool claimSideJobReward({
+    required String item,
+    required int quantity,
+    required int experience,
+    int staminaCost = 0,
+  }) {
+    if (location != ShopLocation.street ||
+        item.trim().isEmpty ||
+        quantity <= 0 ||
+        experience < 0 ||
+        staminaCost < 0) {
+      return false;
+    }
+    if (biodata.stamina < staminaCost) {
+      feedback = 'Energi tidak cukup untuk menyelesaikan side job.';
+      notifyListeners();
+      return false;
+    }
+    sideJobInventory[item] = (sideJobInventory[item] ?? 0) + quantity;
+    biodata = biodata.copyWith(
+      exp: biodata.exp + experience,
+      stamina: biodata.stamina - staminaCost,
+    );
+    feedback = '$quantity $item didapatkan dari side job.';
+    _publish();
+    return true;
+  }
+
+  bool sellSideJobItem({
+    required String item,
+    required int quantity,
+    required int unitPrice,
+  }) {
+    final available = sideJobInventory[item] ?? 0;
+    if (quantity <= 0 || unitPrice <= 0 || available < quantity) return false;
+    sideJobInventory[item] = available - quantity;
+    if (sideJobInventory[item] == 0) sideJobInventory.remove(item);
+    final earnings = quantity * unitPrice;
+    biodata = biodata.copyWith(
+      cash: biodata.cash + earnings,
+      balance: biodata.balance + earnings,
+    );
+    feedback = '$quantity $item terjual seharga Rp $earnings.';
+    _publish();
+    return true;
+  }
+
+  bool consumeSideJobFruit({int quantity = 1}) {
+    const item = 'Buah';
+    final available = sideJobInventory[item] ?? 0;
+    if (quantity <= 0 || available < quantity) return false;
+    sideJobInventory[item] = available - quantity;
+    if (sideJobInventory[item] == 0) sideJobInventory.remove(item);
+    biodata = biodata.copyWith(
+      stamina: (biodata.stamina + 20 * quantity)
+          .clamp(0, biodata.maxStamina)
+          .toInt(),
+    );
+    feedback = 'Buah dimakan. Energi bertambah.';
+    _publish();
+    return true;
   }
 
   bool performStep(

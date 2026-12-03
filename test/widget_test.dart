@@ -2,6 +2,7 @@ import 'package:coffee_shop_simulator/main.dart';
 import 'package:coffee_shop_simulator/game/shop_simulation_controller.dart';
 import 'package:coffee_shop_simulator/models/biodata_model.dart';
 import 'package:coffee_shop_simulator/widgets/hud/game_hud_overlay.dart';
+import 'package:coffee_shop_simulator/widgets/side_jobs/side_jobs_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +152,95 @@ void main() {
     await tester.tap(find.text('Masuk coffee shop'));
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Jalan ke luar ruko'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('movement joystick and camera gesture respond while preparing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(804, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = ShopSimulationController(biodata: _sampleBiodata());
+    addTearDown(controller.dispose);
+    final order = controller.order!;
+    controller.acceptCustomer();
+    controller.selectMenuItem(order.drink);
+    controller.setCustomization(order.customization);
+    controller.setAddOn(order.requestedProduct);
+    expect(controller.printInvoice(), isTrue);
+    controller.selectPayment(order.paymentMethod);
+    expect(controller.confirmPayment(), isTrue);
+    expect(controller.startPreparing(), isTrue);
+
+    var moved = false;
+    var cameraMoved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameHudOverlay(
+            controller: controller,
+            biodata: controller.biodata,
+            syncStatus: '',
+            onToggleOpen: () {},
+            onBackPressed: () {},
+            onMovementChanged: (input) => moved |= input.dx > 0,
+            onCameraLook: (delta) => cameraMoved |= delta.distance > 0,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find.byKey(const ValueKey('movement-joystick')),
+      const Offset(20, 0),
+    );
+    await tester.pump();
+    expect(moved, isTrue);
+
+    await tester.drag(
+      find.text('GESER UNTUK MENGATUR SUDUT KAMERA'),
+      const Offset(18, 8),
+    );
+    await tester.pump();
+    expect(cameraMoved, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tree side job grants fruit after holding the chop control', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = ShopSimulationController(biodata: _sampleBiodata());
+    addTearDown(controller.dispose);
+    controller.moveToLocation(ShopLocation.street);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SideJobsDialog(controller: controller)),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Panen buah'));
+    await tester.pump();
+
+    final chopControl = find.text('TAHAN UNTUK MENEBANG');
+    await tester.ensureVisible(chopControl);
+    await tester.pump();
+    final gesture = await tester.startGesture(tester.getCenter(chopControl));
+    await tester.pump(const Duration(seconds: 4));
+    await gesture.up();
+    await tester.pump();
+
+    expect(controller.sideJobInventory['Buah'], greaterThan(0));
+    expect(find.textContaining('buah jatuh'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

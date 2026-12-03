@@ -114,6 +114,48 @@ void main() {
     expect(controller.feedback, contains('Kembali'));
   });
 
+  test('side job rewards can be eaten or sold only after going outside', () {
+    final controller = ShopSimulationController(
+      biodata: _profile(),
+      random: Random(9),
+    );
+    addTearDown(controller.dispose);
+
+    expect(
+      controller.claimSideJobReward(
+        item: 'Buah',
+        quantity: 2,
+        experience: 4,
+        staminaCost: 5,
+      ),
+      isFalse,
+    );
+    controller.moveToLocation(ShopLocation.street);
+    expect(
+      controller.claimSideJobReward(
+        item: 'Buah',
+        quantity: 2,
+        experience: 4,
+        staminaCost: 5,
+      ),
+      isTrue,
+    );
+    expect(controller.sideJobInventory['Buah'], 2);
+    expect(controller.biodata.exp, 4);
+    expect(controller.biodata.stamina, 95);
+
+    expect(controller.consumeSideJobFruit(), isTrue);
+    expect(controller.sideJobInventory['Buah'], 1);
+    expect(controller.biodata.stamina, 100);
+    expect(
+      controller.sellSideJobItem(item: 'Buah', quantity: 1, unitPrice: 2000),
+      isTrue,
+    );
+    expect(controller.sideJobInventory.containsKey('Buah'), isFalse);
+    expect(controller.biodata.cash, 102000);
+    expect(controller.biodata.balance, 102000);
+  });
+
   test('invoice and payment require explicit menu and payment choices', () {
     final controller = ShopSimulationController(biodata: _profile());
     addTearDown(controller.dispose);

@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/key.properties
-/android/app/upload-keystore.jks
+/android/app/coffee-shop-release.jks
 /releases/download/*.apk
 /com.neopawstudio.warunglife.apk
 
