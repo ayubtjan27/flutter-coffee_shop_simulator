@@ -14,9 +14,6 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile_apps/coffee_shop_simulator
 
     steps:
       - name: Checkout repository
@@ -64,6 +61,6 @@ jobs:
         with:
           tag_name: ${{ github.event.inputs.tag_name }}
           name: Coffee Shop Simulator ${{ github.event.inputs.tag_name }}
-          files: mobile_apps/coffee_shop_simulator/build/app/outputs/flutter-apk/app-release.apk
+          files: build/app/outputs/flutter-apk/app-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
