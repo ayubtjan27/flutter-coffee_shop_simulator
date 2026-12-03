@@ -47,7 +47,7 @@ jobs:
           storePassword=$RELEASE_STORE_PASSWORD
           keyPassword=$RELEASE_KEY_PASSWORD
           keyAlias=$RELEASE_KEY_ALIAS
-          storeFile=release-keystore.jks
+          storeFile=app/release-keystore.jks
           EOF
 
       - name: Install dependencies
