@@ -1946,6 +1946,8 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       ('Mart', Icons.storefront_rounded),
       ('Stok', Icons.inventory_2_rounded),
       ('Skills', Icons.school_rounded),
+      ('Peta', Icons.map_rounded),
+      ('Misi', Icons.flag_rounded),
       ('Kalender', Icons.calendar_month_rounded),
       ('Laporan', Icons.bar_chart_rounded),
     ];
@@ -2008,6 +2010,17 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
                             _showStockDialog(context);
                           case 'Skills':
                             _showSkillsDialog(context);
+                          case 'Peta':
+                            _showMapDialog(context);
+                          case 'Misi':
+                            _showUtilityDialog(
+                              context,
+                              'Quest & Mission',
+                              const Text(
+                                'Quest dan misi lingkungan akan segera hadir.',
+                                textAlign: TextAlign.center,
+                              ),
+                            );
                           default:
                             _showMenuDialog(context);
                         }
@@ -2057,6 +2070,279 @@ class _GameHudOverlayState extends State<GameHudOverlay> {
       ),
     );
   }
+
+  void _showMapDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: GameTheme.paper,
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final isOutside = controller.location == ShopLocation.street;
+            final nextLocation = isOutside
+                ? ShopLocation.coffeeShop
+                : ShopLocation.street;
+            final screenSize = MediaQuery.sizeOf(dialogContext);
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: math.min(440, screenSize.width - 32),
+                maxHeight: screenSize.height - 24,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Peta lingkungan',
+                      style: TextStyle(
+                        color: GameTheme.textDark,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 6,
+                              children: [
+                                ChoiceChip(
+                                  label: const Text('Dalam kedai'),
+                                  selected: !isOutside,
+                                  onSelected: (_) => controller.moveToLocation(
+                                    ShopLocation.coffeeShop,
+                                  ),
+                                ),
+                                ChoiceChip(
+                                  label: const Text('Ruko & jalan'),
+                                  selected: isOutside,
+                                  onSelected: (_) => controller.moveToLocation(
+                                    ShopLocation.street,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE7E0D3),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: GameTheme.bronze),
+                              ),
+                              child: isOutside
+                                  ? _streetMap()
+                                  : _coffeeShopMap(),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              isOutside
+                                  ? 'Ruko lain akan dibuka melalui quest & mission.'
+                                  : 'Jelajahi area kasir, barista, dan pickup.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: GameTheme.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                            if (isOutside) ...[
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Quest & mission segera hadir.',
+                                style: TextStyle(
+                                  color: GameTheme.textMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            controller.moveToLocation(nextLocation),
+                        icon: Icon(
+                          isOutside
+                              ? Icons.storefront_rounded
+                              : Icons.directions_walk_rounded,
+                        ),
+                        label: Text(
+                          isOutside
+                              ? 'Masuk coffee shop'
+                              : 'Jalan ke luar ruko',
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Tutup peta'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _coffeeShopMap() => Column(
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: _mapTile(
+              Icons.point_of_sale_rounded,
+              'Kasir',
+              GameTheme.forest,
+            ),
+          ),
+          const Icon(Icons.arrow_forward_rounded, color: GameTheme.textMuted),
+          Expanded(
+            child: _mapTile(
+              Icons.coffee_maker_rounded,
+              'Barista',
+              GameTheme.bronze,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 7),
+      Row(
+        children: [
+          Expanded(
+            child: _mapTile(
+              Icons.chair_alt_rounded,
+              'Area duduk',
+              const Color(0xFF8A6448),
+            ),
+          ),
+          const Icon(Icons.arrow_forward_rounded, color: GameTheme.textMuted),
+          Expanded(
+            child: _mapTile(
+              Icons.coffee_rounded,
+              'Pickup',
+              const Color(0xFF52765F),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 7),
+      _mapTile(
+        Icons.door_front_door_rounded,
+        'Pintu menuju jalan ruko',
+        const Color(0xFF6D503B),
+      ),
+    ],
+  );
+
+  Widget _streetMap() => Column(
+    children: [
+      const Text(
+        'DERETAN RUKO DEPAN',
+        style: TextStyle(
+          color: GameTheme.textDark,
+          fontSize: 9,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          for (var index = 0; index < 3; index++) ...[
+            if (index > 0)
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 17,
+                color: GameTheme.textMuted,
+              ),
+            Expanded(
+              child: _mapTile(
+                index == 1
+                    ? Icons.local_cafe_rounded
+                    : Icons.store_mall_directory_rounded,
+                index == 1 ? 'Coffee Shop' : 'Ruko Soon',
+                index == 1 ? GameTheme.forest : const Color(0xFF8A7865),
+              ),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: 5),
+      _mapTile(
+        Icons.directions_walk_rounded,
+        'Jalan setapak penghubung',
+        const Color(0xFF6A6B65),
+      ),
+      const SizedBox(height: 5),
+      const Text(
+        'DERETAN RUKO BELAKANG',
+        style: TextStyle(
+          color: GameTheme.textDark,
+          fontSize: 9,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          for (var index = 0; index < 3; index++) ...[
+            if (index > 0)
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 17,
+                color: GameTheme.textMuted,
+              ),
+            Expanded(
+              child: _mapTile(
+                Icons.store_mall_directory_rounded,
+                'Ruko Soon',
+                const Color(0xFF8A7865),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ],
+  );
+
+  Widget _mapTile(IconData icon, String label, Color color) => Container(
+    constraints: const BoxConstraints(minHeight: 54),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: color.withValues(alpha: 0.55)),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 19, color: color),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: GameTheme.textDark,
+            fontSize: 9,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 
   void _showMenuDialog(BuildContext context) {
     _showUtilityDialog(

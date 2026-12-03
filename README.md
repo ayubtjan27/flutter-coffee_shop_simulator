@@ -10,7 +10,7 @@ Unduh file APK Android terbaru melalui GitHub Releases:
 - Lihat semua versi rilis di [GitHub Releases](https://github.com/ayubtjan27/flutter-coffee_shop_simulator/releases).
 
 ### Cara Install di Android
-1. Unduh file `app-release.apk` ke perangkat Android.
+1. Unduh file `Coffee Shop Simulator.apk` ke perangkat Android.
 2. Buka file APK yang sudah diunduh.
 3. Jika muncul peringatan keamanan, aktifkan izin **Install unknown apps** / **Sumber tidak dikenal** untuk browser atau file manager yang digunakan.
 4. Tekan **Install** dan tunggu hingga proses selesai.
@@ -54,11 +54,15 @@ Masuk ke direktori proyek atau gunakan skrip otomatis:
    layanan memengaruhi ulasan 1–3 bintang.
 6. Satu menit waktu nyata sama dengan satu jam waktu permainan. Kelola stok,
    promo, skill, upgrade, dan etalase dari HUD.
+7. Buka aplikasi **Peta** pada smartphone untuk melihat denah kedai atau
+   berpindah ke jalan depan deretan ruko. Ruko tetangga dan quest ditandai
+   segera hadir dan belum dapat dikunjungi.
 
 Karakter dan adegan saat ini digambar serta dianimasikan secara prosedural
-dengan Flame; aset video dan manusia fotorealistis belum tersedia di proyek.
+dengan Flame. Tampilan jalan/ruko juga masih berupa ilustrasi prosedural;
+proyek Unreal Engine dan aset manusia 3D belum tersedia.
 
-Build APK tersimpan di `releases\download\app-release.apk`. Opsi
+Build APK tersimpan di `releases\download\Coffee Shop Simulator.apk`. Opsi
 `-CommitAndPush` bersifat opt-in; skrip hanya men-stage file Coffee Shop
 Simulator yang telah ditentukan. Perubahan staged di luar scope tersebut
 membuat proses berhenti sebelum commit agar pekerjaan lain tidak ikut ter-push.

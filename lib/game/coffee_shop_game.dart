@@ -49,6 +49,7 @@ class CoffeeShopGame extends FlameGame {
   void update(double dt) {
     super.update(dt);
     _animationTime += dt;
+    if (controller.location == ShopLocation.street) return;
     final targetX = _stationX(controller.activeStation);
     final focusX = controller.phase == ShopPhase.ready
         ? _stationX(CoffeeStation.cashier) +
@@ -75,10 +76,210 @@ class CoffeeShopGame extends FlameGame {
       Rect.fromLTWH(0, 0, size.x, height),
       Paint()..color = const Color(0xFFDFD6C5),
     );
-    canvas.save();
-    canvas.translate(size.x / 2 - _cameraX, 0);
-    _drawCafe(canvas, width, height);
-    canvas.restore();
+    if (controller.location == ShopLocation.street) {
+      _drawStreet(canvas, size.x, height);
+    } else {
+      canvas.save();
+      canvas.translate(size.x / 2 - _cameraX, 0);
+      _drawCafe(canvas, width, height);
+      canvas.restore();
+    }
+  }
+
+  void _drawStreet(Canvas canvas, double width, double height) {
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width, height),
+      Paint()..color = const Color(0xFFB8D5D5),
+    );
+    canvas.drawCircle(
+      Offset(width * 0.84, height * 0.15),
+      height * 0.075,
+      Paint()..color = const Color(0xFFFFE6A8),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, height * 0.55, width, height * 0.14),
+      Paint()..color = const Color(0xFFD8CBB7),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, height * 0.69, width, height * 0.31),
+      Paint()..color = const Color(0xFF555653),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, height * 0.68, width, height * 0.025),
+      Paint()..color = const Color(0xFFB8AA92),
+    );
+    for (var index = 0; index < 5; index++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            width * (0.04 + index * 0.21),
+            height * 0.82,
+            width * 0.13,
+            height * 0.018,
+          ),
+          const Radius.circular(3),
+        ),
+        Paint()..color = const Color(0xFFD8CBB7),
+      );
+    }
+
+    final unitWidth = width / 3;
+    for (var index = 0; index < 3; index++) {
+      final backUnit = Rect.fromLTWH(
+        unitWidth * index + 10,
+        height * 0.045,
+        unitWidth - 20,
+        height * 0.14,
+      );
+      _drawPanel(canvas, backUnit, const Color(0xFFB7A58D), 4);
+      _drawPanel(
+        canvas,
+        Rect.fromLTWH(
+          backUnit.left + backUnit.width * 0.12,
+          backUnit.top + height * 0.035,
+          backUnit.width * 0.76,
+          height * 0.055,
+        ),
+        const Color(0xFF75634F),
+        3,
+      );
+      _drawStreetLabel(
+        canvas,
+        'RUKO BELAKANG ${index + 1}',
+        Offset(backUnit.center.dx, backUnit.top + height * 0.062),
+        width: backUnit.width * 0.72,
+        fontSize: math.max(6, height * 0.016),
+        color: Colors.white,
+      );
+      _drawPanel(
+        canvas,
+        Rect.fromLTWH(
+          backUnit.left + backUnit.width * 0.18,
+          backUnit.top + height * 0.1,
+          backUnit.width * 0.64,
+          height * 0.03,
+        ),
+        const Color(0xFF8DA9A2),
+        2,
+      );
+    }
+
+    for (var index = 0; index < 3; index++) {
+      final facade = Rect.fromLTWH(
+        unitWidth * index + 3,
+        height * 0.25,
+        unitWidth - 6,
+        height * 0.31,
+      );
+      final isPlayerShop = index == 1;
+      _drawPanel(
+        canvas,
+        facade,
+        isPlayerShop ? const Color(0xFFE9E0D1) : const Color(0xFFD7C8B2),
+        5,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(facade.left, facade.top, facade.width, height * 0.04),
+        Paint()..color = const Color(0xFF6D503B),
+      );
+      _drawPanel(
+        canvas,
+        Rect.fromLTWH(
+          facade.left + facade.width * 0.1,
+          facade.top + height * 0.075,
+          facade.width * 0.8,
+          height * 0.11,
+        ),
+        isPlayerShop ? const Color(0xFF244C3A) : const Color(0xFF7C6A57),
+        4,
+      );
+      _drawStreetLabel(
+        canvas,
+        isPlayerShop
+            ? controller.biodata.businessName.toUpperCase()
+            : 'RUKO ${index + 1}',
+        Offset(facade.center.dx, facade.top + height * 0.13),
+        width: facade.width * 0.74,
+        fontSize: math.max(7, height * 0.027),
+        color: Colors.white,
+      );
+      _drawPanel(
+        canvas,
+        Rect.fromLTWH(
+          facade.left + facade.width * 0.16,
+          facade.top + height * 0.21,
+          facade.width * 0.68,
+          height * 0.1,
+        ),
+        const Color(0xFF9ABCB6),
+        3,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(
+          facade.left + facade.width * 0.44,
+          facade.top + height * 0.21,
+          2,
+          height * 0.1,
+        ),
+        Paint()..color = const Color(0xFFF3E9D9),
+      );
+      if (!isPlayerShop) {
+        _drawStreetLabel(
+          canvas,
+          'SEGERA HADIR',
+          Offset(facade.center.dx, facade.bottom - height * 0.035),
+          width: facade.width * 0.8,
+          fontSize: math.max(6, height * 0.018),
+          color: const Color(0xFF5F503F),
+        );
+      }
+    }
+
+    _drawPerson(
+      canvas,
+      Offset(width * 0.5, height * 0.89),
+      const Color(0xFFD6A47A),
+      const Color(0xFF352920),
+      const Color(0xFF243E31),
+      CustomerGender.man,
+      CustomerAgeGroup.adult,
+      _animationTime,
+    );
+    _drawStreetLabel(
+      canvas,
+      'JALAN DEPAN DERETAN RUKO',
+      Offset(width * 0.5, height * 0.61),
+      width: width * 0.7,
+      fontSize: math.max(7, height * 0.025),
+      color: const Color(0xFF3B3027),
+    );
+  }
+
+  void _drawStreetLabel(
+    Canvas canvas,
+    String text,
+    Offset center, {
+    required double width,
+    required double fontSize,
+    required Color color,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: width);
+    painter.paint(
+      canvas,
+      Offset(center.dx - painter.width / 2, center.dy - painter.height / 2),
+    );
   }
 
   void _drawCafe(Canvas canvas, double width, double height) {

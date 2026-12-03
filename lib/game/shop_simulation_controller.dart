@@ -30,6 +30,8 @@ enum ShopPhase {
   review,
 }
 
+enum ShopLocation { coffeeShop, street }
+
 enum StockItem { coffeeBeans, milk, syrup, sugar, ice, cups, takeawayCups }
 
 extension CoffeeStationLabel on CoffeeStation {
@@ -167,6 +169,7 @@ class ShopSimulationController extends ChangeNotifier {
 
   BiodataModel biodata;
   ShopPhase phase;
+  ShopLocation location = ShopLocation.coffeeShop;
   CoffeeStation activeStation = CoffeeStation.cashier;
   CoffeeOrder? order;
   PaidCoffeeTicket? activeTicket;
@@ -555,6 +558,15 @@ class ShopSimulationController extends ChangeNotifier {
         .toInt();
     if (nextIndex == activeStation.index) return;
     activeStation = CoffeeStation.values[nextIndex];
+    notifyListeners();
+  }
+
+  void moveToLocation(ShopLocation destination) {
+    if (location == destination) return;
+    location = destination;
+    feedback = destination == ShopLocation.street
+        ? 'Anda berada di jalan depan deretan ruko.'
+        : 'Kembali ke dalam coffee shop.';
     notifyListeners();
   }
 

@@ -115,4 +115,42 @@ void main() {
     expect(controller.phase, ShopPhase.paid);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('phone map switches between interior and the ruko street', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(915, 412);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(home: CoffeeShopGameScreen(initialBiodata: _sampleBiodata())),
+    );
+
+    await tester.tap(find.text('HP'));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.text('Peta'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Peta lingkungan'), findsOneWidget);
+    expect(find.text('Jalan ke luar ruko'), findsOneWidget);
+
+    await tester.tap(find.text('Jalan ke luar ruko'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Masuk coffee shop'), findsOneWidget);
+    expect(find.textContaining('Ruko lain akan dibuka'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    for (final size in [const Size(804, 360), const Size(640, 360)]) {
+      tester.view.physicalSize = size;
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Masuk coffee shop'), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Masuk coffee shop'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Jalan ke luar ruko'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

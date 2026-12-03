@@ -97,6 +97,23 @@ void main() {
     expect(controller.serviceMinutes, 1);
   });
 
+  test('map navigation switches between the coffee shop and street', () {
+    final controller = ShopSimulationController(
+      biodata: _profile(),
+      random: Random(9),
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.location, ShopLocation.coffeeShop);
+    controller.moveToLocation(ShopLocation.street);
+    expect(controller.location, ShopLocation.street);
+    expect(controller.feedback, contains('jalan depan'));
+
+    controller.moveToLocation(ShopLocation.coffeeShop);
+    expect(controller.location, ShopLocation.coffeeShop);
+    expect(controller.feedback, contains('Kembali'));
+  });
+
   test('invoice and payment require explicit menu and payment choices', () {
     final controller = ShopSimulationController(biodata: _profile());
     addTearDown(controller.dispose);
